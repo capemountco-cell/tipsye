@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       className="group flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-sidebar-accent hover:text-foreground"
                       activeProps={{
                         className:
-                          "bg-sidebar-accent text-foreground font-medium [&_svg]:text-primary-foreground",
+                          "bg-sidebar-accent text-foreground font-medium shadow-[inset_2px_0_0_0_var(--primary)]",
                       }}
                     >
                       <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
