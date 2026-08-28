@@ -7,10 +7,10 @@ export type DfsResult<T = unknown> = {
   ok: boolean;
   cached: boolean;
   cost: number;
-  cachedAt?: string;
-  statusCode?: number;
-  statusMessage?: string;
-  missingSecrets?: string[];
+  cachedAt?: string | undefined;
+  statusCode?: number | undefined;
+  statusMessage?: string | undefined;
+  missingSecrets?: string[] | undefined;
   data: T[];
   raw?: unknown;
 };
@@ -59,8 +59,8 @@ async function logUsage(entry: {
   endpoint: string;
   cost: number;
   cached: boolean;
-  statusCode?: number;
-  statusMessage?: string;
+  statusCode?: number | undefined;
+  statusMessage?: string | undefined;
 }) {
   try {
     const db = await admin();
@@ -83,7 +83,11 @@ async function logUsage(entry: {
 export async function dataForSeo<T = unknown>(
   endpoint: string,
   tasks: Record<string, unknown>[],
-  options: { ttlHours?: number; method?: "POST" | "GET"; skipCache?: boolean } = {},
+  options: {
+    ttlHours?: number | undefined;
+    method?: "POST" | "GET" | undefined;
+    skipCache?: boolean | undefined;
+  } = {},
 ): Promise<DfsResult<T>> {
   const missing = missingCredentials();
   if (missing.length) {
@@ -136,7 +140,7 @@ export async function dataForSeo<T = unknown>(
     const response = await fetch(`${API_BASE}${endpoint}`, {
       method: options.method ?? "POST",
       headers: { Authorization: authHeader(), "Content-Type": "application/json" },
-      body: options.method === "GET" ? undefined : JSON.stringify(tasks),
+      ...(options.method === "GET" ? {} : { body: JSON.stringify(tasks) }),
     });
     payload = (await response.json()) as typeof payload;
   } catch (error) {
@@ -161,7 +165,7 @@ export async function dataForSeo<T = unknown>(
           cache_key: cacheKey,
           endpoint,
           params_hash: paramsHash,
-          response: payload as unknown as Record<string, unknown>,
+          response: payload as never,
           cost,
           created_at: new Date().toISOString(),
           expires_at: expires,
