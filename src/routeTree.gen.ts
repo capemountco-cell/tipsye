@@ -10,33 +10,128 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AiVisibilityRouteImport } from './routes/ai-visibility'
+import { Route as BacklinksRouteImport } from './routes/backlinks'
+import { Route as CompetitorsRouteImport } from './routes/competitors'
+import { Route as KeywordResearchRouteImport } from './routes/keyword-research'
+import { Route as RankTrackingRouteImport } from './routes/rank-tracking'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as SiteAuditRouteImport } from './routes/site-audit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AiVisibilityRoute = AiVisibilityRouteImport.update({
+  id: '/ai-visibility',
+  path: '/ai-visibility',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BacklinksRoute = BacklinksRouteImport.update({
+  id: '/backlinks',
+  path: '/backlinks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompetitorsRoute = CompetitorsRouteImport.update({
+  id: '/competitors',
+  path: '/competitors',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KeywordResearchRoute = KeywordResearchRouteImport.update({
+  id: '/keyword-research',
+  path: '/keyword-research',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RankTrackingRoute = RankTrackingRouteImport.update({
+  id: '/rank-tracking',
+  path: '/rank-tracking',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SiteAuditRoute = SiteAuditRouteImport.update({
+  id: '/site-audit',
+  path: '/site-audit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ai-visibility': typeof AiVisibilityRoute
+  '/backlinks': typeof BacklinksRoute
+  '/competitors': typeof CompetitorsRoute
+  '/keyword-research': typeof KeywordResearchRoute
+  '/rank-tracking': typeof RankTrackingRoute
+  '/settings': typeof SettingsRoute
+  '/site-audit': typeof SiteAuditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ai-visibility': typeof AiVisibilityRoute
+  '/backlinks': typeof BacklinksRoute
+  '/competitors': typeof CompetitorsRoute
+  '/keyword-research': typeof KeywordResearchRoute
+  '/rank-tracking': typeof RankTrackingRoute
+  '/settings': typeof SettingsRoute
+  '/site-audit': typeof SiteAuditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ai-visibility': typeof AiVisibilityRoute
+  '/backlinks': typeof BacklinksRoute
+  '/competitors': typeof CompetitorsRoute
+  '/keyword-research': typeof KeywordResearchRoute
+  '/rank-tracking': typeof RankTrackingRoute
+  '/settings': typeof SettingsRoute
+  '/site-audit': typeof SiteAuditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/ai-visibility'
+    | '/backlinks'
+    | '/competitors'
+    | '/keyword-research'
+    | '/rank-tracking'
+    | '/settings'
+    | '/site-audit'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/ai-visibility'
+    | '/backlinks'
+    | '/competitors'
+    | '/keyword-research'
+    | '/rank-tracking'
+    | '/settings'
+    | '/site-audit'
+  id:
+    | '__root__'
+    | '/'
+    | '/ai-visibility'
+    | '/backlinks'
+    | '/competitors'
+    | '/keyword-research'
+    | '/rank-tracking'
+    | '/settings'
+    | '/site-audit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AiVisibilityRoute: typeof AiVisibilityRoute
+  BacklinksRoute: typeof BacklinksRoute
+  CompetitorsRoute: typeof CompetitorsRoute
+  KeywordResearchRoute: typeof KeywordResearchRoute
+  RankTrackingRoute: typeof RankTrackingRoute
+  SettingsRoute: typeof SettingsRoute
+  SiteAuditRoute: typeof SiteAuditRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +143,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ai-visibility': {
+      id: '/ai-visibility'
+      path: '/ai-visibility'
+      fullPath: '/ai-visibility'
+      preLoaderRoute: typeof AiVisibilityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/backlinks': {
+      id: '/backlinks'
+      path: '/backlinks'
+      fullPath: '/backlinks'
+      preLoaderRoute: typeof BacklinksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/competitors': {
+      id: '/competitors'
+      path: '/competitors'
+      fullPath: '/competitors'
+      preLoaderRoute: typeof CompetitorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/keyword-research': {
+      id: '/keyword-research'
+      path: '/keyword-research'
+      fullPath: '/keyword-research'
+      preLoaderRoute: typeof KeywordResearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rank-tracking': {
+      id: '/rank-tracking'
+      path: '/rank-tracking'
+      fullPath: '/rank-tracking'
+      preLoaderRoute: typeof RankTrackingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/site-audit': {
+      id: '/site-audit'
+      path: '/site-audit'
+      fullPath: '/site-audit'
+      preLoaderRoute: typeof SiteAuditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AiVisibilityRoute: AiVisibilityRoute,
+  BacklinksRoute: BacklinksRoute,
+  CompetitorsRoute: CompetitorsRoute,
+  KeywordResearchRoute: KeywordResearchRoute,
+  RankTrackingRoute: RankTrackingRoute,
+  SettingsRoute: SettingsRoute,
+  SiteAuditRoute: SiteAuditRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
