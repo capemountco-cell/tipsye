@@ -1,15 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useMemo, useState } from "react";
-import { Download, Search } from "lucide-react";
+import { Download, Search, SlidersHorizontal } from "lucide-react";
 import { PageHeader } from "@/components/app-shell";
 import { Sparkline } from "@/components/sparkline";
+import { searchKeywords } from "@/lib/dataforseo.functions";
 import {
-  COUNTRIES,
+  KEYWORD_COLUMNS,
   LANGUAGES,
-  generateKeywords,
+  LOCATIONS,
+  formatCell,
   toCsv,
+  type KeywordColumnKey,
   type KeywordRow,
-} from "@/lib/mock-keywords";
+} from "@/lib/dataforseo-normalize";
 
 export const Route = createFileRoute("/keyword-research")({
   head: () => ({
@@ -18,42 +22,66 @@ export const Route = createFileRoute("/keyword-research")({
       {
         name: "description",
         content:
-          "Find keyword ideas with monthly volume, difficulty, CPC, competition and 12-month trend. Sort, filter and export to CSV.",
+          "Live DataForSEO keyword ideas: volume, difficulty, CPC, bids, intent, SERP features and 12-month trend, with column toggles and CSV export.",
       },
       { property: "og:title", content: "Keyword Research — OpenSEO" },
       {
         property: "og:description",
-        content: "Seed keyword in, ranked ideas out — volume, difficulty, CPC and trend.",
+        content: "Seed keyword in, live DataForSEO metrics out — every field returned, nothing dropped.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: KeywordResearch,
 });
 
-type SortKey = "keyword" | "volume" | "difficulty" | "cpc" | "competition";
-const COST_PER_QUERY = 0.0075;
+type SortKey = KeywordColumnKey;
 
-function difficultyTone(d: number) {
+const DEFAULT_COLUMNS: KeywordColumnKey[] = [
+  "keyword",
+  "volume",
+  "difficulty",
+  "cpc",
+  "competition",
+  "intent",
+  "serpFeatures",
+  "trend",
+];
+
+type SearchResult = Awaited<ReturnType<typeof searchKeywords>>;
+
+function difficultyTone(d: number | null) {
+  if (d === null) return "text-muted-foreground";
   if (d < 30) return "text-success";
   if (d < 60) return "text-foreground";
   return "text-destructive";
 }
 
 function KeywordResearch() {
-  const [seed, setSeed] = useState("seo tools");
-  const [query, setQuery] = useState("seo tools");
-  const [country, setCountry] = useState("us");
-  const [language, setLanguage] = useState("en");
+  const run = useServerFn(searchKeywords);
+
+  const [seed, setSeed] = useState("");
+  const [locationCode, setLocationCode] = useState(2840);
+  const [languageCode, setLanguageCode] = useState("en");
+  const [mode, setMode] = useState<"ideas" | "suggestions" | "related">("ideas");
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<SearchResult | null>(null);
 
   const [minVolume, setMinVolume] = useState("");
   const [maxVolume, setMaxVolume] = useState("");
   const [minKd, setMinKd] = useState("");
   const [maxKd, setMaxKd] = useState("");
 
+  const [visible, setVisible] = useState<KeywordColumnKey[]>(DEFAULT_COLUMNS);
+  const [showColumns, setShowColumns] = useState(false);
+
   const [sortKey, setSortKey] = useState<SortKey>("volume");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
-  const raw = useMemo(() => generateKeywords(query, country, language), [query, country, language]);
+  const raw = result?.rows ?? [];
 
   const rows = useMemo(() => {
     const nMinV = minVolume === "" ? -Infinity : Number(minVolume);
@@ -61,20 +89,43 @@ function KeywordResearch() {
     const nMinK = minKd === "" ? -Infinity : Number(minKd);
     const nMaxK = maxKd === "" ? Infinity : Number(maxKd);
 
-    const filtered = raw.filter(
-      (r) =>
-        r.volume >= nMinV &&
-        r.volume <= nMaxV &&
-        r.difficulty >= nMinK &&
-        r.difficulty <= nMaxK,
-    );
+    const filtered = raw.filter((r) => {
+      const v = r.volume ?? 0;
+      const k = r.difficulty ?? 0;
+      return v >= nMinV && v <= nMaxV && k >= nMinK && k <= nMaxK;
+    });
 
     const dir = sortDir === "asc" ? 1 : -1;
     return [...filtered].sort((a, b) => {
-      if (sortKey === "keyword") return a.keyword.localeCompare(b.keyword) * dir;
-      return ((a[sortKey] as number) - (b[sortKey] as number)) * dir;
+      const av = a[sortKey];
+      const bv = b[sortKey];
+      if (typeof av === "number" || typeof bv === "number")
+        return (((av as number) ?? -1) - ((bv as number) ?? -1)) * dir;
+      return String(av ?? "").localeCompare(String(bv ?? "")) * dir;
     });
   }, [raw, minVolume, maxVolume, minKd, maxKd, sortKey, sortDir]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!seed.trim()) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await run({ data: { seed: seed.trim(), locationCode, languageCode, mode, limit: 200 } });
+      setResult(res);
+      if (!res.ok) {
+        setError(
+          res.missingSecrets.length
+            ? `Missing Lovable Cloud secret(s): ${res.missingSecrets.join(", ")}. Add them in Lovable Cloud settings.`
+            : `DataForSEO ${res.statusCode ?? ""} — ${res.statusMessage ?? "request failed"}`,
+        );
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Request failed");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   function sortBy(key: SortKey) {
     if (key === sortKey) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
@@ -85,33 +136,32 @@ function KeywordResearch() {
   }
 
   function exportCsv() {
-    const blob = new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([toCsv(rows, visible)], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `openseo-${query.replace(/\s+/g, "-")}-${country}.csv`;
+    a.download = `openseo-${seed.replace(/\s+/g, "-") || "keywords"}-${locationCode}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
-  const totalVolume = rows.reduce((s, r) => s + r.volume, 0);
-  const avgKd = rows.length ? Math.round(rows.reduce((s, r) => s + r.difficulty, 0) / rows.length) : 0;
+  const totalVolume = rows.reduce((s, r) => s + (r.volume ?? 0), 0);
+  const withKd = rows.filter((r) => r.difficulty !== null);
+  const avgKd = withKd.length
+    ? Math.round(withKd.reduce((s, r) => s + (r.difficulty ?? 0), 0) / withKd.length)
+    : 0;
+
+  const columns = KEYWORD_COLUMNS.filter((c) => visible.includes(c.key));
 
   return (
     <>
       <PageHeader
         title="Keyword Research"
-        description="Enter a seed keyword to expand it into ideas with volume, difficulty, CPC and 12-month trend."
+        description="Live DataForSEO Labs data — volume, difficulty, CPC, bids, intent, SERP features and 12-month trend."
       />
 
-      <div className="mx-auto max-w-6xl px-8 py-8">
-        <form
-          className="rounded-lg border border-border bg-card p-4"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setQuery(seed);
-          }}
-        >
+      <div className="mx-auto max-w-7xl px-8 py-8">
+        <form className="rounded-lg border border-border bg-card p-4" onSubmit={submit}>
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-64 flex-1">
               <label htmlFor="seed" className="block pb-1 text-[12px] text-muted-foreground">
@@ -126,16 +176,31 @@ function KeywordResearch() {
               />
             </div>
             <div>
-              <label htmlFor="country" className="block pb-1 text-[12px] text-muted-foreground">
-                Country
+              <label htmlFor="mode" className="block pb-1 text-[12px] text-muted-foreground">
+                Endpoint
               </label>
               <select
-                id="country"
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
+                id="mode"
+                value={mode}
+                onChange={(e) => setMode(e.target.value as typeof mode)}
                 className="h-9 rounded-md border border-input bg-background px-2 text-[13px] outline-none focus:border-ring"
               >
-                {COUNTRIES.map((c) => (
+                <option value="ideas">Keyword ideas</option>
+                <option value="suggestions">Keyword suggestions</option>
+                <option value="related">Related keywords</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="location" className="block pb-1 text-[12px] text-muted-foreground">
+                Location
+              </label>
+              <select
+                id="location"
+                value={locationCode}
+                onChange={(e) => setLocationCode(Number(e.target.value))}
+                className="h-9 rounded-md border border-input bg-background px-2 text-[13px] outline-none focus:border-ring"
+              >
+                {LOCATIONS.map((c) => (
                   <option key={c.code} value={c.code}>
                     {c.label}
                   </option>
@@ -148,8 +213,8 @@ function KeywordResearch() {
               </label>
               <select
                 id="language"
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
+                value={languageCode}
+                onChange={(e) => setLanguageCode(e.target.value)}
                 className="h-9 rounded-md border border-input bg-background px-2 text-[13px] outline-none focus:border-ring"
               >
                 {LANGUAGES.map((l) => (
@@ -161,90 +226,142 @@ function KeywordResearch() {
             </div>
             <button
               type="submit"
-              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90"
+              disabled={loading || !seed.trim()}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               <Search className="h-4 w-4" strokeWidth={2} />
-              Run search
+              {loading ? "Running…" : "Run search"}
             </button>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-3 text-[12px] text-muted-foreground">
-            <span className="tnum">
-              Estimated cost per query{" "}
-              <span className="font-medium text-foreground">${COST_PER_QUERY.toFixed(4)}</span>
-            </span>
-            <span>Cached results are free for 24 hours</span>
-            <span className="rounded bg-muted px-1.5 py-0.5 text-foreground">Mock data</span>
+            {result ? (
+              <>
+                <span className="tnum">
+                  Cost{" "}
+                  <span className="font-medium text-foreground">${result.cost.toFixed(4)}</span>
+                </span>
+                {result.cached ? (
+                  <span className="rounded bg-accent px-1.5 py-0.5 font-medium text-accent-foreground">
+                    Cached
+                  </span>
+                ) : (
+                  <span>Live call — cached for 24 hours</span>
+                )}
+                <span className="truncate">{result.endpoint}</span>
+              </>
+            ) : (
+              <span>Results are cached for 24 hours, so repeat lookups cost nothing.</span>
+            )}
           </div>
         </form>
 
+        {error ? (
+          <p className="mt-3 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-[13px] text-destructive">
+            {error}
+          </p>
+        ) : null}
+
         <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
           <div className="flex flex-wrap items-end gap-3">
-            <RangeFilter
-              label="Volume"
-              min={minVolume}
-              max={maxVolume}
-              onMin={setMinVolume}
-              onMax={setMaxVolume}
-            />
-            <RangeFilter
-              label="Difficulty"
-              min={minKd}
-              max={maxKd}
-              onMin={setMinKd}
-              onMax={setMaxKd}
-            />
+            <RangeFilter label="Volume" min={minVolume} max={maxVolume} onMin={setMinVolume} onMax={setMaxVolume} />
+            <RangeFilter label="Difficulty" min={minKd} max={maxKd} onMin={setMinKd} onMax={setMaxKd} />
           </div>
-          <button
-            onClick={exportCsv}
-            disabled={!rows.length}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-[13px] font-medium transition-colors hover:bg-muted disabled:opacity-40"
-          >
-            <Download className="h-3.5 w-3.5" strokeWidth={2} />
-            Export CSV
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowColumns((s) => !s)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-[13px] font-medium transition-colors hover:bg-muted"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={2} />
+              Columns
+            </button>
+            <button
+              type="button"
+              onClick={exportCsv}
+              disabled={!rows.length}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-3 text-[13px] font-medium transition-colors hover:bg-muted disabled:opacity-40"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={2} />
+              Export CSV
+            </button>
+          </div>
         </div>
+
+        {showColumns ? (
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 rounded-lg border border-border bg-card p-3 text-[12px]">
+            {KEYWORD_COLUMNS.map((c) => (
+              <label key={c.key} className="flex items-center gap-1.5">
+                <input
+                  type="checkbox"
+                  checked={visible.includes(c.key)}
+                  onChange={(e) =>
+                    setVisible((v) =>
+                      e.target.checked ? [...v, c.key] : v.filter((k) => k !== c.key),
+                    )
+                  }
+                />
+                {c.label}
+              </label>
+            ))}
+          </div>
+        ) : null}
 
         <p className="tnum mt-3 text-[12px] text-muted-foreground">
           {rows.length.toLocaleString()} keywords · {totalVolume.toLocaleString()} combined monthly
           searches · avg. difficulty {avgKd}
+          {result ? ` · ${result.totalCount.toLocaleString()} available` : ""}
         </p>
 
-        <div className="mt-3 overflow-hidden rounded-lg border border-border bg-card">
+        <div className="mt-3 overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-[13px]">
             <thead>
               <tr className="border-b border-border text-[11px] uppercase tracking-wider text-muted-foreground">
-                <Th label="Keyword" k="keyword" sortKey={sortKey} dir={sortDir} onClick={sortBy} align="left" />
-                <Th label="Volume" k="volume" sortKey={sortKey} dir={sortDir} onClick={sortBy} />
-                <Th label="KD" k="difficulty" sortKey={sortKey} dir={sortDir} onClick={sortBy} />
-                <Th label="CPC" k="cpc" sortKey={sortKey} dir={sortDir} onClick={sortBy} />
-                <Th label="Comp." k="competition" sortKey={sortKey} dir={sortDir} onClick={sortBy} />
-                <th className="px-3 py-2 text-right font-medium">Trend</th>
+                {columns.map((c) => (
+                  <Th
+                    key={c.key}
+                    label={c.label}
+                    k={c.key}
+                    sortKey={sortKey}
+                    dir={sortDir}
+                    onClick={sortBy}
+                    align={c.align}
+                  />
+                ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((r: KeywordRow) => (
-                <tr key={r.keyword} className="border-b border-border last:border-0 hover:bg-muted/60">
-                  <td className="px-3 py-1.5">{r.keyword}</td>
-                  <td className="tnum px-3 py-1.5 text-right">{r.volume.toLocaleString()}</td>
-                  <td className={`tnum px-3 py-1.5 text-right font-medium ${difficultyTone(r.difficulty)}`}>
-                    {r.difficulty}
-                  </td>
-                  <td className="tnum px-3 py-1.5 text-right">${r.cpc.toFixed(2)}</td>
-                  <td className="tnum px-3 py-1.5 text-right text-muted-foreground">
-                    {r.competition.toFixed(2)}
-                  </td>
-                  <td className="px-3 py-1 text-right">
-                    <div className="flex justify-end">
-                      <Sparkline data={r.trend} />
-                    </div>
-                  </td>
+              {rows.map((r: KeywordRow, i) => (
+                <tr key={`${r.keyword}-${i}`} className="border-b border-border last:border-0 hover:bg-muted/60">
+                  {columns.map((c) => (
+                    <td
+                      key={c.key}
+                      className={`px-3 py-1.5 ${c.align === "left" ? "" : "tnum text-right"} ${
+                        c.key === "difficulty" ? `font-medium ${difficultyTone(r.difficulty)}` : ""
+                      }`}
+                    >
+                      {c.key === "trend" ? (
+                        <div className="flex justify-end">
+                          {r.trend.length ? <Sparkline data={r.trend} /> : "—"}
+                        </div>
+                      ) : (
+                        formatCell(r, c.key)
+                      )}
+                    </td>
+                  ))}
                 </tr>
               ))}
               {!rows.length ? (
                 <tr>
-                  <td colSpan={6} className="px-3 py-12 text-center text-[13px] text-muted-foreground">
-                    No keywords match these filters.
+                  <td
+                    colSpan={Math.max(1, columns.length)}
+                    className="px-3 py-12 text-center text-[13px] text-muted-foreground"
+                  >
+                    {loading
+                      ? "Querying DataForSEO…"
+                      : result
+                        ? "No keywords match these filters."
+                        : "Enter a seed keyword and run a search."}
                   </td>
                 </tr>
               ) : null}
@@ -312,9 +429,10 @@ function Th({
 }) {
   const active = sortKey === k;
   return (
-    <th className={`px-3 py-2 font-medium ${align === "left" ? "text-left" : "text-right"}`}>
+    <th className={`whitespace-nowrap px-3 py-2 font-medium ${align === "left" ? "text-left" : "text-right"}`}>
       <button
         onClick={() => onClick(k)}
+        type="button"
         className={`inline-flex items-center gap-1 uppercase tracking-wider transition-colors hover:text-foreground ${
           active ? "text-foreground" : ""
         }`}
