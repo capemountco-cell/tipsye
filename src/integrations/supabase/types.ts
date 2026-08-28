@@ -14,7 +14,259 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      api_cache: {
+        Row: {
+          cache_key: string
+          cost: number
+          created_at: string
+          endpoint: string
+          expires_at: string
+          params_hash: string
+          response: Json
+        }
+        Insert: {
+          cache_key: string
+          cost?: number
+          created_at?: string
+          endpoint: string
+          expires_at: string
+          params_hash: string
+          response: Json
+        }
+        Update: {
+          cache_key?: string
+          cost?: number
+          created_at?: string
+          endpoint?: string
+          expires_at?: string
+          params_hash?: string
+          response?: Json
+        }
+        Relationships: []
+      }
+      api_usage: {
+        Row: {
+          cached: boolean
+          cost: number
+          created_at: string
+          endpoint: string
+          id: string
+          status_code: number | null
+          status_message: string | null
+        }
+        Insert: {
+          cached?: boolean
+          cost?: number
+          created_at?: string
+          endpoint: string
+          id?: string
+          status_code?: number | null
+          status_message?: string | null
+        }
+        Update: {
+          cached?: boolean
+          cost?: number
+          created_at?: string
+          endpoint?: string
+          id?: string
+          status_code?: number | null
+          status_message?: string | null
+        }
+        Relationships: []
+      }
+      audit_runs: {
+        Row: {
+          crawl_progress: string | null
+          created_at: string
+          id: string
+          status: string
+          summary: Json | null
+          target: string
+          task_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          crawl_progress?: string | null
+          created_at?: string
+          id?: string
+          status?: string
+          summary?: Json | null
+          target: string
+          task_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          crawl_progress?: string | null
+          created_at?: string
+          id?: string
+          status?: string
+          summary?: Json | null
+          target?: string
+          task_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      backlinks_snapshots: {
+        Row: {
+          backlinks: number | null
+          captured_at: string
+          id: string
+          rank: number | null
+          referring_domains: number | null
+          spam_score: number | null
+          summary: Json | null
+          target: string
+        }
+        Insert: {
+          backlinks?: number | null
+          captured_at?: string
+          id?: string
+          rank?: number | null
+          referring_domains?: number | null
+          spam_score?: number | null
+          summary?: Json | null
+          target: string
+        }
+        Update: {
+          backlinks?: number | null
+          captured_at?: string
+          id?: string
+          rank?: number | null
+          referring_domains?: number | null
+          spam_score?: number | null
+          summary?: Json | null
+          target?: string
+        }
+        Relationships: []
+      }
+      keywords: {
+        Row: {
+          competition: number | null
+          cpc: number | null
+          created_at: string
+          data: Json | null
+          id: string
+          keyword: string
+          keyword_difficulty: number | null
+          language_code: string
+          location_code: number
+          project_id: string | null
+          search_intent: string | null
+          search_volume: number | null
+        }
+        Insert: {
+          competition?: number | null
+          cpc?: number | null
+          created_at?: string
+          data?: Json | null
+          id?: string
+          keyword: string
+          keyword_difficulty?: number | null
+          language_code?: string
+          location_code?: number
+          project_id?: string | null
+          search_intent?: string | null
+          search_volume?: number | null
+        }
+        Update: {
+          competition?: number | null
+          cpc?: number | null
+          created_at?: string
+          data?: Json | null
+          id?: string
+          keyword?: string
+          keyword_difficulty?: number | null
+          language_code?: string
+          location_code?: number
+          project_id?: string | null
+          search_intent?: string | null
+          search_volume?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "keywords_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          created_at: string
+          domain: string
+          id: string
+          language_code: string
+          location_code: number
+          name: string | null
+        }
+        Insert: {
+          created_at?: string
+          domain: string
+          id?: string
+          language_code?: string
+          location_code?: number
+          name?: string | null
+        }
+        Update: {
+          created_at?: string
+          domain?: string
+          id?: string
+          language_code?: string
+          location_code?: number
+          name?: string | null
+        }
+        Relationships: []
+      }
+      rank_history: {
+        Row: {
+          checked_at: string
+          domain: string
+          id: string
+          keyword: string
+          language_code: string
+          location_code: number
+          position: number | null
+          project_id: string | null
+          serp_features: Json | null
+          url: string | null
+        }
+        Insert: {
+          checked_at?: string
+          domain: string
+          id?: string
+          keyword: string
+          language_code?: string
+          location_code?: number
+          position?: number | null
+          project_id?: string | null
+          serp_features?: Json | null
+          url?: string | null
+        }
+        Update: {
+          checked_at?: string
+          domain?: string
+          id?: string
+          keyword?: string
+          language_code?: string
+          location_code?: number
+          position?: number | null
+          project_id?: string | null
+          serp_features?: Json | null
+          url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rank_history_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
