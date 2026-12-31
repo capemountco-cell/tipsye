@@ -158,8 +158,11 @@ final class TipsyUITests: XCTestCase {
         shot("42-daylight-taxes")
     }
 
+    // The two tests named testWidget… run last, in this order. A new simulator prepares Apple’s own widgets before
+    // it gets to Tipsy’s, which took four minutes in one run, and until then the widget and Live Activity are blank.
+
     /// Logs a tip and finishes the shift from the Dynamic Island, without opening the app.
-    func testLiveActivityButtons() {
+    func testWidgetLiveActivityButtons() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         launch("-reset")
         tap("Get started")
@@ -198,23 +201,30 @@ final class TipsyUITests: XCTestCase {
         see("Made $30, tipped out $0")
     }
 
-    func testHomeScreenWidget() {
+    func testWidgetHomeScreen() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         launch("-demo")
         see("Take-home tonight")
         XCUIDevice.shared.press(.home)
         sleep(1)
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 2)
-        springboard.buttons["Edit"].firstMatch.tap()
-        springboard.buttons["Add Widget"].firstMatch.tap()
-        let search = springboard.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 10))
-        search.tap()
-        search.typeText("Tipsy")
-        sleep(2)
+        let tipsy = springboard.collectionViews.cells.containing(NSPredicate(format: "label CONTAINS 'Tipsy'")).firstMatch
+        let deadline = Date().addingTimeInterval(300)
+        while true {
+            springboard.buttons["Edit"].firstMatch.tap()
+            springboard.buttons["Add Widget"].firstMatch.tap()
+            let search = springboard.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 10))
+            search.tap()
+            search.typeText("Tipsy")
+            if tipsy.waitForExistence(timeout: 8) || Date() > deadline { break }
+            springboard.buttons["Close"].firstMatch.tap()
+            sleep(5)
+        }
         shot("50-widget-search")
         dump(springboard, "50-tree")
-        springboard.collectionViews.cells.containing(NSPredicate(format: "label CONTAINS 'Tipsy'")).firstMatch.tap()
+        XCTAssertTrue(tipsy.exists, "iOS never listed the Tipsy widget")
+        tipsy.tap()
         sleep(2)
         springboard.swipeLeft()
         shot("51-widget-gallery")
