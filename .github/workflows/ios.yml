@@ -29,7 +29,9 @@ jobs:
           xcodebuild -version
           DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+( Pro)?$"))] | last | .udid')
           echo "Simulator: $DEVICE"
-          xcrun simctl boot "$DEVICE" || true
+          echo "DEVICE=$DEVICE" >> "$GITHUB_ENV"
+          # Wait for startup to finish: an app installed during it can be left without its widgets.
+          xcrun simctl bootstatus "$DEVICE" -b
           xcodebuild test -project Tipsy.xcodeproj -scheme Tipsy -destination "id=$DEVICE" \
             -derivedDataPath build/dd -resultBundlePath build/Tests.xcresult \
             -parallel-testing-enabled NO CODE_SIGN_IDENTITY=- 2>&1 | tee build.log | grep -E "error:|warning: .*swift|Test Case|\*\* |Executed" || { tail -60 build.log; exit 1; }
@@ -39,6 +41,14 @@ jobs:
           xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/shots || true
           jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/shots/manifest.json | while IFS=$'\t' read -r f n; do mv "build/shots/$f" "build/shots/$(printf %s "${n%%_*}" | tr -c 'A-Za-z0-9-' '-').${f##*.}" || true; done || true
           find build/shots -type f ! -name '*.png' ! -name '*.txt' -delete || true
+      - name: Collect widget logs
+        if: ${{ failure() }}
+        timeout-minutes: 3
+        run: |
+          mkdir -p build/shots
+          xcrun simctl spawn "$DEVICE" pluginkit -mAv -p com.apple.widgetkit-extension > build/shots/log-plugins.txt 2>&1 || true
+          xcrun simctl spawn "$DEVICE" log show --last 15m --style compact --predicate 'eventMessage CONTAINS[c] "app.tipsy.tracker"' 2>&1 | grep -iE "widget|chronod|liveactivit|extension|error|crash" | tail -3000 > build/shots/log-system.txt || true
+          cp ~/Library/Logs/DiagnosticReports/Tipsy* build/shots/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
