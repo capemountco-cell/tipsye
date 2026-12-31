@@ -188,6 +188,8 @@ final class TipsyUITests: XCTestCase {
         card.buttons["Finish shift"].firstMatch.tap()
         sleep(3)
         shot("47-island-finished")
+        XCTAssertFalse(springboard.staticTexts.matching(NSPredicate(format: "label ENDSWITH 'an hour'")).firstMatch.exists,
+                       "A one-minute shift has no meaningful hourly rate")
         // Notification Center shows the same card as the Lock Screen.
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.0))
             .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))

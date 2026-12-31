@@ -121,6 +121,11 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(t.hourlyCents, 3_000)
     }
 
+    func testNoHourlyRateForAVeryShortTotal() {
+        XCTAssertNil(Totals([Shift(startedAt: Date(), minutes: 1, cashCents: 3_000)]).hourlyCents)
+        XCTAssertEqual(Totals([Shift(startedAt: Date(), minutes: 15, cashCents: 3_000)]).hourlyCents, 12_000)
+    }
+
     // MARK: Tip pool
 
     func testEqualSplitAddsUpToThePenny() {

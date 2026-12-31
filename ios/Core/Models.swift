@@ -74,13 +74,13 @@ public struct Shift: SyncRecord {
     public var tipsCents: Int { cashCents + cardCents }
     public var netCents: Int { tipsCents - tipOutCents }
     public var declaredCashCents: Int { min(cashDeclaredCents ?? cashCents, cashCents) }
-    /// nil for shifts under 15 minutes, where the figure would be meaningless.
-    public var hourlyCents: Int? { minutes >= 15 ? Rate.hourly(cents: netCents, minutes: minutes) : nil }
+    public var hourlyCents: Int? { Rate.hourly(cents: netCents, minutes: minutes) }
 }
 
 public enum Rate {
+    /// nil under 15 minutes, where the figure would be meaningless.
     public static func hourly(cents: Int, minutes: Int) -> Int? {
-        minutes > 0 ? Int((Double(cents) * 60 / Double(minutes)).rounded()) : nil
+        minutes >= 15 ? Int((Double(cents) * 60 / Double(minutes)).rounded()) : nil
     }
     public static func wage(perHour cents: Int, minutes: Int) -> Int {
         Int((Double(cents) * Double(minutes) / 60).rounded())
@@ -229,8 +229,7 @@ public struct ActiveShift: Codable, Equatable {
         max(0, (breakStartedAt ?? now).timeIntervalSince(timerStart))
     }
     public func hourlyCents(at now: Date) -> Int? {
-        let minutes = Int(workedSeconds(at: now) / 60)
-        return minutes >= 15 ? Rate.hourly(cents: netCents, minutes: minutes) : nil
+        Rate.hourly(cents: netCents, minutes: Int(workedSeconds(at: now) / 60))
     }
 
     public mutating func toggleBreak(at now: Date) {
