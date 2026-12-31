@@ -125,7 +125,7 @@ struct PaycheckPrompt: View {
     var body: some View {
         HStack(spacing: 14) {
             Image(systemName: latest.map { $0.status.symbol } ?? "doc.text.magnifyingglass")
-                .font(.title2.weight(.semibold)).foregroundStyle(latest.map { $0.status.color } ?? Palette.accent).frame(width: 34)
+                .font(.title2.weight(.semibold)).foregroundStyle(latest.map { $0.status.color } ?? Palette.accent).frame(width: 34).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(latest.map { $0.headline } ?? "Is your paycheck right?").font(.body.weight(.semibold)).foregroundStyle(Palette.text)
                 Text(latest.map { "Paycheck for \($0.rangeText)" } ?? "Compare your pay stub with the tips you logged")

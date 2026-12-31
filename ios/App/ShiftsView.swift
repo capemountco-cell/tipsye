@@ -9,14 +9,14 @@ struct PeriodHeader: View {
     private var range: DateInterval { store.calendar.period(kind, containing: night) }
     private var isCurrent: Bool { range.contains(store.calendar.night(of: Date())) }
 
-    static func title(_ range: DateInterval, _ kind: PeriodKind, _ cal: EarningsCalendar) -> String {
+    nonisolated static func title(_ range: DateInterval, _ kind: PeriodKind, _ cal: EarningsCalendar) -> String {
         switch kind {
         case .week: return dayRange(range.start, cal.add(days: -1, to: range.end))
         case .month: return range.start.formatted(.dateTime.month(.wide).year())
         case .year: return range.start.formatted(.dateTime.year())
         }
     }
-    static func dayRange(_ a: Date, _ b: Date) -> String {
+    nonisolated static func dayRange(_ a: Date, _ b: Date) -> String {
         let sameMonth = Calendar.current.isDate(a, equalTo: b, toGranularity: .month)
         return a.formatted(.dateTime.month(.abbreviated).day()) + " – "
             + (sameMonth ? b.formatted(.dateTime.day()) : b.formatted(.dateTime.month(.abbreviated).day()))

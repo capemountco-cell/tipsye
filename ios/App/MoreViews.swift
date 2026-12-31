@@ -62,7 +62,7 @@ struct MoreView: View {
         NavigationLink(value: page) {
             HStack(spacing: 14) {
                 Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(Palette.accent)
-                    .frame(width: 44, height: 44).background(Palette.accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .frame(width: 44, height: 44).background(Palette.accent.opacity(0.13), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.body.weight(.semibold)).foregroundStyle(Palette.text)
                     Text(detail).font(.subheadline).foregroundStyle(Palette.secondary).lineLimit(1)
@@ -183,6 +183,11 @@ struct WorkplacesView: View {
     @Environment(AppStore.self) private var store
     @State private var editing: Workplace?
 
+    private func subtitle(_ w: Workplace) -> String? {
+        let parts = [w.role, store.prefs.defaultWorkplaceId == w.id ? "Default" : ""].filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     var body: some View {
         ZStack {
             Backdrop(strength: 0.7)
@@ -195,7 +200,7 @@ struct WorkplacesView: View {
                                 if w.id != store.data.workplaces.first?.id { RowDivider() }
                                 Button { editing = w } label: {
                                     ValueRow(w.name, value: w.hourlyWageCents > 0 ? "\(Money.string(w.hourlyWageCents))/hr" : "",
-                                             detail: [w.role, store.prefs.defaultWorkplaceId == w.id ? "Default" : ""].filter { !$0.isEmpty }.joined(separator: " · "), chevron: true)
+                                             detail: subtitle(w), chevron: true)
                                 }
                                 .buttonStyle(PressStyle())
                             }

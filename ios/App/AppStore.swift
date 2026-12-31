@@ -5,7 +5,7 @@ import Security
 import UIKit
 import WidgetKit
 
-enum Haptic {
+@MainActor enum Haptic {
     static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
     static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     static func warning() { UINotificationFeedbackGenerator().notificationOccurred(.warning) }
