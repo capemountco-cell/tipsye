@@ -175,16 +175,18 @@ final class TipsyUITests: XCTestCase {
         sleep(1)
         shot("44-island-expanded")
         dump(springboard, "44-tree")
-        let ten = springboard.buttons["+$10"].firstMatch
+        // Scoped to the island: a Tipsy widget on the Home Screen has a +$10 button too.
+        let card = springboard.otherElements["regular.view"].firstMatch
+        let ten = card.buttons["+$10"].firstMatch
         XCTAssertTrue(ten.waitForExistence(timeout: 5), "No +$10 button in the Dynamic Island")
         ten.tap()
-        sleep(2)
+        XCTAssertTrue(card.staticTexts["$30"].firstMatch.waitForExistence(timeout: 20), "The tip didn’t show up")
         shot("45-island-after-tip")
-        springboard.buttons["Finish shift"].firstMatch.tap()
-        sleep(1)
+        card.buttons["Finish shift"].firstMatch.tap()
+        XCTAssertTrue(card.buttons["Keep going"].firstMatch.waitForExistence(timeout: 10), "Finishing should ask first")
         shot("46-island-confirm")
-        springboard.buttons["Finish shift"].firstMatch.tap()
-        sleep(2)
+        card.buttons["Finish shift"].firstMatch.tap()
+        sleep(3)
         shot("47-island-finished")
         // Notification Center shows the same card as the Lock Screen.
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.0))

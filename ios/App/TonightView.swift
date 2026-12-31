@@ -107,11 +107,12 @@ struct TonightView: View {
         let night = cal.night(of: now)
         let week = Totals(cal.shifts(store.data.shifts, in: cal.period(.week, containing: night)))
         let month = Totals(cal.shifts(store.data.shifts, in: cal.period(.month, containing: night)))
+        let running = store.data.active?.netCents ?? 0
         HStack(spacing: 12) {
             ForEach([("This week", week), ("This month", month)], id: \.0) { title, t in
                 Button { router.tab = .shifts } label: {
-                    StatTile(title: title, value: Money.string(t.netCents, showCents: false),
-                             detail: t.hourlyCents.map { "\(Money.string($0, showCents: false)) an hour" } ?? "No shifts yet")
+                    StatTile(title: title, value: Money.string(t.netCents + running, showCents: false),
+                             detail: t.hourlyCents.map { "\(Money.string($0, showCents: false)) an hour" } ?? (running > 0 ? "Including this shift" : "No shifts yet"))
                 }
                 .buttonStyle(PressStyle())
             }

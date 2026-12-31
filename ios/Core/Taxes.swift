@@ -8,6 +8,10 @@ public struct TaxEstimator {
 
     public var prefs: Preferences
     public var cal: EarningsCalendar
+    public init(prefs: Preferences, calendar: EarningsCalendar) {
+        self.prefs = prefs
+        cal = calendar
+    }
     public init(prefs: Preferences, calendar: Calendar = .current) {
         self.prefs = prefs
         cal = EarningsCalendar(prefs, calendar: calendar)

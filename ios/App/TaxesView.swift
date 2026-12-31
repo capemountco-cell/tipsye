@@ -11,7 +11,7 @@ struct TaxesView: View {
         let cal = store.calendar
         let anchor = cal.night(of: night)
         let range = cal.period(kind, containing: anchor)
-        let estimator = TaxEstimator(prefs: store.prefs)
+        let estimator = TaxEstimator(prefs: store.prefs, calendar: cal)
         let s = estimator.summary(store.data.shifts, in: range)
 
         ZStack {

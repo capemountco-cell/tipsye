@@ -29,8 +29,11 @@ public enum PeriodKind: String, CaseIterable, Identifiable, Sendable {
 
 /// Calendar maths with a "night" that rolls over at 4 AM rather than midnight.
 public struct EarningsCalendar {
-    public var calendar: Calendar
-    public var dayStartHour: Int
+    public let calendar: Calendar
+    public let dayStartHour: Int
+    /// Calendar maths is slow next to a lookup, and every screen asks about the same shifts again and again.
+    private final class Cache { var nights: [Date: Date] = [:] }
+    private let cache = Cache()
 
     public init(_ prefs: Preferences = Preferences(), calendar: Calendar = .current) {
         var c = calendar
@@ -63,8 +66,16 @@ public struct EarningsCalendar {
         return calendar.date(byAdding: unit, value: value, to: period(kind, containing: night).start) ?? night
     }
 
+    private func cachedNight(of date: Date) -> Date {
+        if let known = cache.nights[date] { return known }
+        let n = night(of: date)
+        if cache.nights.count > 20_000 { cache.nights = [:] }
+        cache.nights[date] = n
+        return n
+    }
+
     public func shifts(_ all: [Shift], in range: DateInterval) -> [Shift] {
-        all.filter { let n = night(of: $0.startedAt); return n >= range.start && n < range.end }
+        all.filter { let n = cachedNight(of: $0.startedAt); return n >= range.start && n < range.end }
     }
 
     public struct Bucket: Identifiable, Equatable {
@@ -76,6 +87,7 @@ public struct EarningsCalendar {
     /// One bucket per day, or per month for a year. Empty buckets are kept so gaps show.
     public func buckets(_ all: [Shift], kind: PeriodKind, containing night: Date) -> [Bucket] {
         let range = period(kind, containing: night)
+        let all = shifts(all, in: range)
         var out: [Bucket] = []
         var cursor = range.start
         while cursor < range.end {
@@ -88,7 +100,7 @@ public struct EarningsCalendar {
 
     /// Weekday (1...7) with the highest average take-home, once there is enough history to say so.
     public func bestWeekday(_ all: [Shift]) -> (weekday: Int, averageCents: Int)? {
-        let groups = Dictionary(grouping: all) { calendar.component(.weekday, from: night(of: $0.startedAt)) }
+        let groups = Dictionary(grouping: all) { calendar.component(.weekday, from: cachedNight(of: $0.startedAt)) }
         guard all.count >= 3, groups.count >= 2 else { return nil }
         return groups.map { (weekday: $0.key, averageCents: Totals($0.value).netCents / $0.value.count) }
             .max { ($0.averageCents, -$0.weekday) < ($1.averageCents, -$1.weekday) }

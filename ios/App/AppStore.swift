@@ -29,7 +29,15 @@ final class AppStore {
     @ObservationIgnored private var pendingSync: Task<Void, Never>?
 
     var prefs: Preferences { data.preferences }
-    var calendar: EarningsCalendar { EarningsCalendar(data.preferences) }
+    /// Kept between redraws so its date lookups stay warm; rebuilt when settings or the time zone change.
+    var calendar: EarningsCalendar {
+        let key = "\(prefs.weekStart)|\(prefs.dayStartHour)|\(Calendar.current.identifier)|\(TimeZone.current.identifier)"
+        if let kept = keptCalendar, kept.key == key { return kept.value }
+        let fresh = EarningsCalendar(prefs)
+        keptCalendar = (key, fresh)
+        return fresh
+    }
+    @ObservationIgnored private var keptCalendar: (key: String, value: EarningsCalendar)?
 
     init(fileURL: URL? = nil) {
         let folder = URL.applicationSupportDirectory
@@ -122,7 +130,7 @@ final class AppStore {
         let week = cal.period(.week, containing: night)
         let tonight = Totals(cal.shifts(data.shifts, in: DateInterval(start: night, end: cal.add(days: 1, to: night))))
         var snapshot = WidgetSnapshot(tonightNetCents: tonight.netCents, tonightHourlyCents: tonight.hourlyCents,
-                                      weekNetCents: Totals(cal.shifts(data.shifts, in: week)).netCents,
+                                      weekNetCents: Totals(cal.shifts(data.shifts, in: week)).netCents + (data.active?.netCents ?? 0),
                                       nightEnds: cal.nightEnd(of: now),
                                       weekEnds: cal.nightEnd(of: cal.add(days: -1, to: week.end).addingTimeInterval(12 * 3600)))
         if let a = data.active {
@@ -153,6 +161,8 @@ final class AppStore {
             let running = Activity<ShiftAttributes>.activities.filter { $0.activityState == .active || $0.activityState == .stale }
             if running.isEmpty {
                 guard startIfNeeded, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+                // Clear the previous shift's summary card out of the way.
+                for old in Activity<ShiftAttributes>.activities { await old.end(nil, dismissalPolicy: .immediate) }
                 _ = try? Activity.request(attributes: ShiftAttributes(workplace: workplace), content: .init(state: state, staleDate: nil))
             }
             for activity in running {
@@ -166,6 +176,7 @@ final class AppStore {
         enqueueActivity {
             for activity in Activity<ShiftAttributes>.activities {
                 guard let shift else { await activity.end(nil, dismissalPolicy: .immediate); continue }
+                guard activity.activityState == .active || activity.activityState == .stale else { continue }
                 let state = ShiftAttributes.ContentState(
                     netCents: shift.netCents, tipsCents: shift.tipsCents, tipOutCents: shift.tipOutCents,
                     hourlyCents: shift.hourlyCents, timerStart: shift.startedAt, finishedMinutes: shift.minutes)
