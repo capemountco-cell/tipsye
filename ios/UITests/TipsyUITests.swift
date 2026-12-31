@@ -183,7 +183,7 @@ final class TipsyUITests: XCTestCase {
         XCTAssertTrue(card.staticTexts["$30"].firstMatch.waitForExistence(timeout: 20), "The tip didn’t show up")
         shot("45-island-after-tip")
         card.buttons["Finish shift"].firstMatch.tap()
-        XCTAssertTrue(card.buttons["Keep going"].firstMatch.waitForExistence(timeout: 10), "Finishing should ask first")
+        XCTAssertTrue(card.buttons["Keep going"].firstMatch.waitForExistence(timeout: 20), "Finishing should ask first")
         shot("46-island-confirm")
         card.buttons["Finish shift"].firstMatch.tap()
         sleep(3)

@@ -166,7 +166,10 @@ final class AppStore {
                 _ = try? Activity.request(attributes: ShiftAttributes(workplace: workplace), content: .init(state: state, staleDate: nil))
             }
             for activity in running {
-                state.kind = activity.content.state.kind
+                let shown = activity.content.state
+                state.kind = shown.kind
+                // A repeat of what is already shown must not cancel a "finish?" question just asked.
+                state.confirmingFinish = shown.confirmingFinish && shown.netCents == state.netCents
                 await activity.update(.init(state: state, staleDate: nil))
             }
         }
