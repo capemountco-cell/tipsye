@@ -1,0 +1,77 @@
+name: iOS
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: ios
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: Unit and UI tests
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          DEVICE=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone [0-9]+( Pro)?$"))] | last | .udid')
+          echo "Simulator: $DEVICE"
+          xcrun simctl boot "$DEVICE" || true
+          xcodebuild test -project Tipsy.xcodeproj -scheme Tipsy -destination "id=$DEVICE" \
+            -derivedDataPath build/dd -resultBundlePath build/Tests.xcresult \
+            -parallel-testing-enabled NO CODE_SIGN_IDENTITY=- 2>&1 | tee build.log | grep -E "error:|warning: .*swift|Test Case|\*\* |Executed" || { tail -60 build.log; exit 1; }
+      - name: Collect screenshots
+        if: ${{ !cancelled() }}
+        run: |
+          xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/shots || true
+          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/shots/manifest.json | while IFS=$'\t' read -r f n; do mv "build/shots/$f" "build/shots/${n%%_*}.${f##*.}" || true; done || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: screenshots
+          path: ios/build/shots
+          retention-days: 14
+
+  package:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && xcodegen generate
+      - name: Build Release
+        run: |
+          set -o pipefail
+          xcodebuild build -project Tipsy.xcodeproj -scheme Tipsy -configuration Release -sdk iphoneos \
+            -destination generic/platform=iOS -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO 2>&1 \
+            | tee build.log | grep -E "error:|\*\* " || { tail -60 build.log; exit 1; }
+      - name: Package .ipa
+        run: |
+          APP=build/dd/Build/Products/Release-iphoneos/Tipsy.app
+          # No certificate: an ad-hoc signature only carries the app group request, so that the
+          # sideloading tool knows to register it when it re-signs the app.
+          codesign --force --sign - --entitlements Generated/TipsyWidget.entitlements "$APP/PlugIns/TipsyWidget.appex"
+          codesign --force --sign - --entitlements Generated/Tipsy.entitlements "$APP"
+          codesign --verify --deep "$APP"
+          test "$(lipo -archs "$APP/Tipsy")" = arm64
+          mkdir -p build/ipa/Payload && cp -R "$APP" build/ipa/Payload/
+          (cd build/ipa && zip -qry ../Tipsy.ipa Payload)
+          ls -lh build/Tipsy.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tipsy-ipa
+          path: ios/build/Tipsy.ipa
+          if-no-files-found: error
+          retention-days: 30
