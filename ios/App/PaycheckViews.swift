@@ -41,6 +41,7 @@ struct PaychecksView: View {
                 }
                 .padding(.horizontal, 20).padding(.bottom, 28)
             }
+            .clearOfStatusBar()
         }
         .screenTitleBar()
         .sheet(item: $editing) { PaycheckEditor(check: $0) }
@@ -197,6 +198,9 @@ struct PaycheckEditor: View {
             DatePicker("From", selection: $check.periodStart, displayedComponents: .date).frame(minHeight: 44)
             DatePicker("To", selection: $check.periodEnd, in: check.periodStart..., displayedComponents: .date).frame(minHeight: 44)
             if !store.data.workplaces.isEmpty { WorkplaceMenu(selection: $check.workplaceId, noneTitle: "All workplaces") }
+            if store.calendar.calendar.startOfDay(for: check.periodEnd) >= store.calendar.night(of: Date()) {
+                Label("This pay period hasn’t ended yet", systemImage: "clock").font(.subheadline).foregroundStyle(Palette.accent)
+            }
         }
         .foregroundStyle(Palette.text).glass(padding: 18)
         .onChange(of: check.frequency) { _, f in

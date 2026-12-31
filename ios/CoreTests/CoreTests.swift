@@ -54,6 +54,7 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(s.netCents, 26_000)
         XCTAssertEqual(s.hourlyCents, 4_000)
         XCTAssertNil(Shift(startedAt: Date(), minutes: 0, cashCents: 100).hourlyCents)
+        XCTAssertNil(Shift(startedAt: Date(), minutes: 14, cashCents: 100).hourlyCents)
     }
 
     func testRunningShiftWithBreak() {

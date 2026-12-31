@@ -26,7 +26,7 @@ struct MoreView: View {
                     VStack(spacing: 14) {
                         PageTitle("More").padding(.top, 8)
                         VStack(spacing: 0) {
-                            link(.paychecks, "Paycheck check", "Compare your pay stub with your tips", "doc.text.magnifyingglass")
+                            link(.paychecks, "Paycheck check", "Is your pay stub right?", "doc.text.magnifyingglass")
                             RowDivider()
                             link(.pool, "Tip-out calculator", "Split a tip pool between the crew", "person.2.fill")
                         }
@@ -142,7 +142,7 @@ struct TipPoolView: View {
                 }
                 .padding(.horizontal, 20).padding(.bottom, 28)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .scrollDismissesKeyboard(.interactively).clearOfStatusBar()
         }
         .screenTitleBar()
         .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Done") { focus = nil } } }
@@ -211,6 +211,7 @@ struct WorkplacesView: View {
                 }
                 .padding(.horizontal, 20).padding(.bottom, 28)
             }
+            .clearOfStatusBar()
         }
         .screenTitleBar()
         .sheet(item: $editing) { WorkplaceEditor(workplace: $0) }
@@ -327,6 +328,7 @@ struct PreferencesView: View {
                 }
                 .foregroundStyle(Palette.text).padding(.horizontal, 20).padding(.bottom, 28)
             }
+            .clearOfStatusBar()
         }
         .screenTitleBar()
     }
@@ -354,7 +356,7 @@ struct AccountView: View {
                 }
                 .foregroundStyle(Palette.text).padding(.horizontal, 20).padding(.bottom, 28)
             }
-            .scrollDismissesKeyboard(.interactively)
+            .scrollDismissesKeyboard(.interactively).clearOfStatusBar()
         }
         .screenTitleBar()
     }

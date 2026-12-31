@@ -64,6 +64,16 @@ struct Glass: ViewModifier {
 }
 extension View {
     func glass(padding: CGFloat = 20) -> some View { modifier(Glass(padding: padding)) }
+    /// Fades scrolling content out before it reaches the clock or the back button.
+    func clearOfStatusBar() -> some View {
+        mask {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 8)
+                Color.black
+            }
+            .ignoresSafeArea(edges: .bottom)
+        }
+    }
     func screenTitleBar() -> some View {
         toolbarBackground(.hidden, for: .navigationBar).navigationBarTitleDisplayMode(.inline)
     }

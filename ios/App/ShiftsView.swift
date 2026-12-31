@@ -123,7 +123,7 @@ struct ShiftsView: View {
                 }
                 .padding(.horizontal, 20).padding(.bottom, 28)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.hidden).clearOfStatusBar()
         }
         .onChange(of: kind) { _, _ in picked = nil }
         .onChange(of: night) { _, _ in picked = nil }

@@ -74,7 +74,8 @@ public struct Shift: SyncRecord {
     public var tipsCents: Int { cashCents + cardCents }
     public var netCents: Int { tipsCents - tipOutCents }
     public var declaredCashCents: Int { min(cashDeclaredCents ?? cashCents, cashCents) }
-    public var hourlyCents: Int? { Rate.hourly(cents: netCents, minutes: minutes) }
+    /// nil for shifts under 15 minutes, where the figure would be meaningless.
+    public var hourlyCents: Int? { minutes >= 15 ? Rate.hourly(cents: netCents, minutes: minutes) : nil }
 }
 
 public enum Rate {

@@ -13,6 +13,7 @@ final class TipsyUITests: XCTestCase {
         app.launch()
     }
     private func shot(_ name: String) {
+        Thread.sleep(forTimeInterval: 0.7) // let animations settle
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name
         a.lifetime = .keepAlways
@@ -72,6 +73,7 @@ final class TipsyUITests: XCTestCase {
         launch()
         see("Made $62.50, tipped out $12.50")
         app.tabBars.buttons["Shifts"].tap()
+        app.swipeUp()
         see("Blue Door")
         shot("08-shifts-one")
     }
@@ -80,7 +82,7 @@ final class TipsyUITests: XCTestCase {
         launch("-demo")
         app.tabBars.buttons["More"].tap()
         shot("20-more")
-        tap("Paycheck check, Compare your pay stub with your tips")
+        tap("Paycheck check, Is your pay stub right?")
         see("$86.40 may be missing")
         shot("21-paychecks")
         tap("Check a paycheck")
@@ -147,9 +149,65 @@ final class TipsyUITests: XCTestCase {
         shot("41-daylight-shifts")
         app.tabBars.buttons["Taxes"].tap()
         shot("42-daylight-taxes")
-        // The Live Activity as it looks from the Home Screen.
+    }
+
+    /// Logs a tip and finishes the shift from the Dynamic Island, without opening the app.
+    func testLiveActivityButtons() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        launch("-reset")
+        tap("Get started")
+        tap("Skip for now")
+        tap("Start shift")
+        tap("+$20")
+        see("$20")
         XCUIDevice.shared.press(.home)
+        sleep(4)
+        shot("43-island-compact")
+        let island = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.035))
+        island.press(forDuration: 1.5)
+        sleep(1)
+        shot("44-island-expanded")
+        let ten = springboard.buttons["+$10"].firstMatch
+        XCTAssertTrue(ten.waitForExistence(timeout: 5), "No +$10 button in the Dynamic Island")
+        ten.tap()
         sleep(2)
-        shot("43-live-activity-home")
+        shot("45-island-after-tip")
+        springboard.buttons["Finish shift"].firstMatch.tap()
+        sleep(1)
+        shot("46-island-confirm")
+        springboard.buttons["Finish shift"].firstMatch.tap()
+        sleep(2)
+        shot("47-island-finished")
+        // Notification Center shows the same card as the Lock Screen.
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.0))
+            .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))
+        shot("48-lock-screen-card")
+        app.activate()
+        see("Made $30, tipped out $0")
+    }
+
+    func testHomeScreenWidget() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        launch("-demo")
+        see("Take-home tonight")
+        XCUIDevice.shared.press(.home)
+        sleep(1)
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 2)
+        springboard.buttons["Edit"].firstMatch.tap()
+        springboard.buttons["Add Widget"].firstMatch.tap()
+        let search = springboard.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10))
+        search.tap()
+        search.typeText("Tipsy")
+        sleep(2)
+        shot("50-widget-search")
+        springboard.collectionViews.cells.containing(NSPredicate(format: "label CONTAINS 'Tipsy'")).firstMatch.tap()
+        sleep(2)
+        springboard.swipeLeft()
+        shot("51-widget-gallery")
+        springboard.buttons.matching(NSPredicate(format: "label CONTAINS 'Add Widget'")).firstMatch.tap()
+        sleep(3)
+        XCUIDevice.shared.press(.home)
+        shot("52-widget-home")
     }
 }

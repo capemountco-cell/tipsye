@@ -30,7 +30,7 @@ struct TonightView: View {
                 }
                 .padding(.horizontal, 20).padding(.bottom, 28)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.hidden).clearOfStatusBar()
         }
         .sheet(item: $router.logging) { LogTipSheet(kind: $0) }
         .sheet(item: $finishing) { shift in ShiftEditor(shift: shift, mode: .finishing) { summary = $0 } }
@@ -177,7 +177,7 @@ private struct RunningShift: View {
                             Image(systemName: "plus").font(.subheadline.weight(.bold)).foregroundStyle(Palette.tertiary)
                         }
                         Text(kind.title).font(.subheadline).foregroundStyle(Palette.secondary)
-                        Text(Money.string(active.total(kind), showCents: false)).font(.title3.weight(.semibold)).monospacedDigit()
+                        Text(Money.string(active.total(kind))).font(.title3.weight(.semibold)).monospacedDigit()
                             .lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Palette.text)
                     }
                     .glass(padding: 14)

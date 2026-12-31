@@ -70,7 +70,7 @@ struct TaxesView: View {
                 }
                 .padding(.horizontal, 20).padding(.bottom, 28)
             }
-            .scrollIndicators(.hidden)
+            .scrollIndicators(.hidden).clearOfStatusBar()
         }
         .sheet(isPresented: $settings) { TaxSettings() }
         .task(id: store.data.allShifts) { csv = export() }
