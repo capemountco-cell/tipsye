@@ -19,6 +19,13 @@ final class TipsyUITests: XCTestCase {
         a.lifetime = .keepAlways
         add(a)
     }
+    /// Saves what is on the Home Screen as text, for working out failures outside the app.
+    private func dump(_ app: XCUIApplication, _ name: String) {
+        let a = XCTAttachment(string: app.debugDescription)
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
     private func tap(_ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let b = app.buttons[label].firstMatch
         XCTAssertTrue(b.waitForExistence(timeout: 8), "No button “\(label)”", file: file, line: line)
@@ -167,6 +174,7 @@ final class TipsyUITests: XCTestCase {
         island.press(forDuration: 1.5)
         sleep(1)
         shot("44-island-expanded")
+        dump(springboard, "44-tree")
         let ten = springboard.buttons["+$10"].firstMatch
         XCTAssertTrue(ten.waitForExistence(timeout: 5), "No +$10 button in the Dynamic Island")
         ten.tap()
@@ -201,6 +209,7 @@ final class TipsyUITests: XCTestCase {
         search.typeText("Tipsy")
         sleep(2)
         shot("50-widget-search")
+        dump(springboard, "50-tree")
         springboard.collectionViews.cells.containing(NSPredicate(format: "label CONTAINS 'Tipsy'")).firstMatch.tap()
         sleep(2)
         springboard.swipeLeft()

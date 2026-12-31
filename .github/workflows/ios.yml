@@ -37,7 +37,8 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           xcrun xcresulttool export attachments --path build/Tests.xcresult --output-path build/shots || true
-          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/shots/manifest.json | while IFS=$'\t' read -r f n; do mv "build/shots/$f" "build/shots/${n%%_*}.${f##*.}" || true; done || true
+          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/shots/manifest.json | while IFS=$'\t' read -r f n; do mv "build/shots/$f" "build/shots/$(printf %s "${n%%_*}" | tr -c 'A-Za-z0-9-' '-').${f##*.}" || true; done || true
+          find build/shots -type f ! -name '*.png' ! -name '*.txt' -delete || true
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
